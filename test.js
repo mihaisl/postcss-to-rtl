@@ -242,6 +242,35 @@ test('Check @media tag parsing', t => {
         });
 });
 
+test('Preserves non-directional properties with rtl:begin:ignore comments', t => {
+    const input = `
+.count {
+    color: white;
+    /*rtl:begin:ignore*/
+    left: 0.6rem;
+    /*rtl:end:ignore*/
+    color: gray;
+    font-weight: 700;
+    font-size: 0.8rem;
+    bottom: 1.9rem;
+    /*rtl:begin:ignore*/
+    left: 4.3rem;
+    /*rtl:end:ignore*/
+}`;
+
+    return postcss([plugin()]).process(input)
+        .then( result => {
+            t.true(result.css.indexOf('font-weight: 700') !== -1,
+                'font-weight should not be corrupted by comment node removal');
+            t.true(result.css.indexOf('color: gray') !== -1,
+                'color should not be corrupted by comment node removal');
+            t.true(result.css.indexOf('font-size: 0.8rem') !== -1,
+                'font-size should not be corrupted by comment node removal');
+            t.true(result.css.indexOf('bottom: 1.9rem') !== -1,
+                'bottom should not be corrupted by comment node removal');
+        });
+});
+
 test('Checks keyframe parsing', t => {
     const input = `
 @keyframes moveLeft {

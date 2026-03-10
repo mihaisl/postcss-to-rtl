@@ -78,18 +78,31 @@ module.exports = postcss.plugin('postcss-to-rtl', function (opts) {
 
             var rtl = postcss([rtlcss]).process(rule).root;
 
-            // Go through declarations
-            for (var declIndex = rule.nodes.length - 1;
-                 declIndex >= 0; --declIndex) {
-                if (rule.nodes[declIndex].type !== 'decl') {
-                    continue;
+            // Collect only declaration nodes from both original and RTL
+            // rtlcss removes comment nodes (e.g. /*rtl:begin:ignore*/),
+            // so comparing by array index causes misalignment.
+            // Instead, match declarations by their position among decls only.
+            var originalDecls = [];
+            var rtlDecls = [];
+            for (var i = 0; i < rule.nodes.length; i++) {
+                if (rule.nodes[i].type === 'decl') {
+                    originalDecls.push(rule.nodes[i]);
                 }
-                if (rtl.nodes[0].nodes[declIndex] === undefined) {
+            }
+            for (var j = 0; j < rtl.nodes[0].nodes.length; j++) {
+                if (rtl.nodes[0].nodes[j].type === 'decl') {
+                    rtlDecls.push(rtl.nodes[0].nodes[j]);
+                }
+            }
+
+            for (var declIndex = originalDecls.length - 1;
+                 declIndex >= 0; --declIndex) {
+                if (rtlDecls[declIndex] === undefined) {
                     continue;
                 }
 
-                var decl = rule.nodes[declIndex];
-                var rtlDecl = rtl.nodes[0].nodes[declIndex];
+                var decl = originalDecls[declIndex];
+                var rtlDecl = rtlDecls[declIndex];
                 var rtlValue = rtlDecl.raws.value && rtlDecl.raws.value.raw ?
                     rtlDecl.raws.value.raw : rtlDecl.value;
 
